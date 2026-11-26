@@ -671,22 +671,22 @@ def draw_cover2(fig, t=0):
              bbox=dict(boxstyle="round,pad=0.45,rounding_size=0.3", fc=YELLOW, ec="none"))
     # hook
     head = {"A": "이차 · 삼차", "B": "사차함수", "C": "삼차 등간격"}[[k for k, v in PARTS.items() if v is P][0]]
-    fig.text(0.5, 0.835, head, fontsize=118, fontweight="black", color=YELLOW,
+    fig.text(0.5, 0.790, head, fontsize=104, fontweight="black", color=YELLOW,
              ha="center", va="center")
-    fig.text(0.5, 0.735, "넓이 공식", fontsize=104, fontweight="black", color=WHITE,
+    fig.text(0.5, 0.705, "넓이 공식", fontsize=90, fontweight="black", color=WHITE,
              ha="center", va="center")
     if P is PARTS["C"]:
         d0 = 2.0
         g = lambda x: 0.4 * x + 0.6
         f = lambda x: g(x) + 0.45 * (x + d0) * x * (x - d0)
-        ax = mini_graph(fig, (0.08, 0.36, 0.84, 0.30), f, g, -2, 2, (-3.0, 3.0), (-3.3, 4.6),
+        ax = mini_graph(fig, (0.10, 0.425, 0.80, 0.22), f, g, -2, 2, (-3.0, 3.0), (-3.3, 4.6),
                         fills=[(-2, 0, NEON), (0, 2, YELLOW)], lw=7)
         ax.text(-1.0, g(-1.0) + 0.6, r"$S_1$", fontsize=54, color=WHITE, ha="center",
                 va="center", zorder=8)
         ax.text(1.0, g(1.0) - 0.6, r"$S_2$", fontsize=54, color=WHITE, ha="center",
                 va="center", zorder=8)
-        fig.text(0.5, 0.29, r"$S_1=S_2$", fontsize=84, color=NEON, ha="center", va="center")
-        fig.text(0.5, 0.205, "세 교점 등간격이면 한쪽 ÷4", fontsize=44, fontweight="black",
+        fig.text(0.5, 0.375, r"$S_1=S_2$", fontsize=70, color=NEON, ha="center", va="center")
+        fig.text(0.5, 0.318, "세 교점 등간격이면 한쪽 ÷4", fontsize=38, fontweight="black",
                  color=WHITE, ha="center", va="center")
     else:
         labels = {0: "이차함수", 1: "삼차함수", 2: "사차 · 삼중근", 3: "사차 · 중근 2개"}
@@ -694,12 +694,12 @@ def draw_cover2(fig, t=0):
             c = CASES[k]
             f, g, xl, yl = case_fg(c)
             x0 = 0.06 if j == 0 else 0.53
-            mini_graph(fig, (x0, 0.40, 0.41, 0.25), f, g, c["al"], c["be"], xl, yl)
-            fig.text(x0 + 0.205, 0.315, f"÷{c['den']}", fontsize=120, fontweight="black",
+            mini_graph(fig, (x0 + 0.02, 0.45, 0.37, 0.19), f, g, c["al"], c["be"], xl, yl)
+            fig.text(x0 + 0.205, 0.383, f"÷{c['den']}", fontsize=100, fontweight="black",
                      color=NEON, ha="center", va="center")
-            fig.text(x0 + 0.205, 0.235, labels[k], fontsize=36, fontweight="black",
+            fig.text(x0 + 0.205, 0.322, labels[k], fontsize=32, fontweight="black",
                      color=WHITE, ha="center", va="center")
-    fig.text(0.5, 0.145, "적분 계산 없이 10초 컷  ·  예제 포함", fontsize=32, fontweight="black",
+    fig.text(0.5, 0.25, "적분 계산 없이 10초 컷  ·  예제 포함", fontsize=30, fontweight="black",
              color=INK, ha="center", va="center",
              bbox=dict(boxstyle="round,pad=0.5,rounding_size=1.0", fc=NEON, ec="none"))
 
