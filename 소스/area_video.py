@@ -12,6 +12,8 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, Circle, Polygon, Ellipse
 
 W, H, FPS = 1080, 1920, 30
+SLOW = 1.3   # 애니메이션 속도 배율 (클수록 느림)
+HOLD = 1.5   # 장면 끝에 멈춰 있는 시간(초)
 DPI = 100
 
 NEON = "#2bff6e"
@@ -668,9 +670,10 @@ def render_scene(name, length, fn, outdir):
            "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264",
            "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", tmp]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    for i in range(int(round(length * FPS))):
-        t = i / FPS
-        p.stdin.write(fade(render_frame(fn, t), t, length).tobytes())
+    total = length * SLOW + HOLD
+    for i in range(int(round(total * FPS))):
+        rt = i / FPS
+        p.stdin.write(fade(render_frame(fn, rt / SLOW), rt, total).tobytes())
     p.stdin.close()
     if p.wait() == 0:
         os.replace(tmp, final)
