@@ -14,6 +14,6 @@
 
 - `소스/area_video.py`: 영상·커버 생성 스크립트 (Python + matplotlib + ffmpeg)
   - 장면 렌더: `python3 area_video.py render A <출력폴더>` (A = 1편, B = 2편, C = 3편)
-  - 커버: `python3 area_video.py still A cover 0 cover.png`
+  - 커버: `python3 area_video.py still A cover2 0 cover.png`
   - 음성 맞춤 렌더: `python3 area_video.py fit A <출력폴더> intro=7.0 case01=15.7 ...` (장면별 음성 길이)
   - 장면 파일을 ffmpeg concat으로 이어 붙여 완성본을 만듭니다.

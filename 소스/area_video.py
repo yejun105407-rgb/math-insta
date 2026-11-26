@@ -631,6 +631,78 @@ def draw_outro_eq(fig, t):
     rich(fig, 0.255, [("저장", NEON), ("해두고 시험 전날 다시 보기", WHITE)], 30, alpha=p)
 
 
+
+
+def mini_graph(fig, rect, f, g, al, be, xlim, ylim, fills=None, lw=6):
+    x0, y0, w, h = rect
+    fig.patches.append(FancyBboxPatch((x0, y0), w, h,
+                                      boxstyle="round,pad=0,rounding_size=0.03",
+                                      transform=fig.transFigure, fc="#020c05",
+                                      ec=NEON, lw=3))
+    ax = fig.add_axes([x0 + 0.02, y0 + 0.012, w - 0.04, h - 0.024])
+    ax.set_zorder(5); ax.set_facecolor("none")
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    ax.set_xticks([]); ax.set_yticks([])
+    ax.set_xlim(*xlim); ax.set_ylim(*ylim)
+    xs = np.linspace(*xlim, 400)
+    for (a, b, col) in (fills or [(al, be, NEON)]):
+        xr = np.linspace(a, b, 200)
+        ax.fill_between(xr, f(xr), g(xr), color=col, alpha=0.55, lw=0, zorder=2)
+    ax.plot(xs, g(xs), color=LINE, lw=lw - 1, zorder=3)
+    ax.plot(xs, f(xs), color=CURVE, lw=lw, zorder=4)
+    return ax
+
+
+def case_fg(c):
+    k, b0 = c["line"]
+    g = lambda x: k * x + b0
+    f = lambda x: g(x) + c["a"] * (x - c["al"]) ** c["m"] * (x - c["be"]) ** c["n"]
+    xs = np.linspace(c["al"] - 0.8, c["be"] + 0.8, 200)
+    ys = np.concatenate([f(xs), g(xs)])
+    return f, g, (c["al"] - 1.2, c["be"] + 1.2), (ys.min() - 0.6, min(ys.max(), ys.min() + 10) + 0.6)
+
+
+def draw_cover2(fig, t=0):
+    P = PART
+    chrome(fig)
+    fig.text(0.93, 0.955, P["ep"], fontsize=30, fontweight="black", color=INK,
+             ha="right", va="center",
+             bbox=dict(boxstyle="round,pad=0.45,rounding_size=0.3", fc=YELLOW, ec="none"))
+    # hook
+    fig.text(0.5, 0.835, "적분 계산 없이", fontsize=64, fontweight="black", color=WHITE,
+             ha="center", va="center")
+    fig.text(0.5, 0.745, "넓이 10초 컷", fontsize=112, fontweight="black", color=YELLOW,
+             ha="center", va="center")
+    if P is PARTS["C"]:
+        d0 = 2.0
+        g = lambda x: 0.4 * x + 0.6
+        f = lambda x: g(x) + 0.45 * (x + d0) * x * (x - d0)
+        ax = mini_graph(fig, (0.08, 0.36, 0.84, 0.31), f, g, -2, 2, (-3.0, 3.0), (-3.3, 4.6),
+                        fills=[(-2, 0, NEON), (0, 2, YELLOW)], lw=7)
+        ax.text(-1.0, g(-1.0) + 0.6, r"$S_1$", fontsize=54, color=WHITE, ha="center",
+                va="center", zorder=8)
+        ax.text(1.0, g(1.0) - 0.6, r"$S_2$", fontsize=54, color=WHITE, ha="center",
+                va="center", zorder=8)
+        fig.text(0.5, 0.29, r"$S_1=S_2$", fontsize=84, color=NEON, ha="center", va="center")
+        fig.text(0.5, 0.205, "세 교점 등간격이면 한쪽 ÷4", fontsize=44, fontweight="black",
+                 color=WHITE, ha="center", va="center")
+    else:
+        labels = {0: "이차함수", 1: "삼차함수", 2: "사차 · 삼중근", 3: "사차 · 중근 2개"}
+        for j, k in enumerate(P["idx"]):
+            c = CASES[k]
+            f, g, xl, yl = case_fg(c)
+            x0 = 0.06 if j == 0 else 0.53
+            mini_graph(fig, (x0, 0.40, 0.41, 0.25), f, g, c["al"], c["be"], xl, yl)
+            fig.text(x0 + 0.205, 0.315, f"÷{c['den']}", fontsize=120, fontweight="black",
+                     color=NEON, ha="center", va="center")
+            fig.text(x0 + 0.205, 0.235, labels[k], fontsize=36, fontweight="black",
+                     color=WHITE, ha="center", va="center")
+    fig.text(0.5, 0.145, "미적분Ⅰ 넓이 공식  +  예제 풀이", fontsize=32, fontweight="black",
+             color=INK, ha="center", va="center",
+             bbox=dict(boxstyle="round,pad=0.5,rounding_size=1.0", fc=NEON, ec="none"))
+
+
 def build_scenes():
     sc = [("intro", INTRO_LEN, draw_intro)]
     for k in PART["idx"]:
@@ -644,6 +716,7 @@ def build_scenes():
     else:
         sc.append(("outro", OUTRO_LEN, draw_outro))
     sc.append(("cover", 1, draw_cover))
+    sc.append(("cover2", 1, draw_cover2))
     return sc
 
 
