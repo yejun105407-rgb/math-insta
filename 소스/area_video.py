@@ -131,22 +131,22 @@ CASES = [
          m=1, n=1, den=6, a=0.55, al=-1.0, be=3.0, line=(0.5, 1.2),
          formula=r"$S=\frac{|a|(\beta-\alpha)^{3}}{6}$",
          shape=r"$f-g=a(x-\alpha)(x-\beta)$",
-         cap=[("교점 2개", NEON), ("  →  세제곱 ÷ 6", WHITE)]),
+         cap=[("서로 다른 두 근", NEON), ("  →  세제곱 ÷ 6", WHITE)]),
     dict(no="02", head="삼차함수", sub="한 점에서 접하고, 한 점에서 만날 때",
          m=2, n=1, den=12, a=0.35, al=-1.0, be=3.0, line=(0.4, 1.0),
          formula=r"$S=\frac{|a|(\beta-\alpha)^{4}}{12}$",
          shape=r"$f-g=a(x-\alpha)^{2}(x-\beta)$",
-         cap=[("접점 + 교점", NEON), ("  →  네제곱 ÷ 12", WHITE)]),
+         cap=[("중근 + 단순근", NEON), ("  →  네제곱 ÷ 12", WHITE)]),
     dict(no="03", head="사차함수", sub="변곡점에서 접하고, 한 점에서 만날 때",
          m=3, n=1, den=20, a=0.12, al=-1.0, be=3.0, line=(0.3, 1.0),
          formula=r"$S=\frac{|a|(\beta-\alpha)^{5}}{20}$",
          shape=r"$f-g=a(x-\alpha)^{3}(x-\beta)$",
-         cap=[("세 겹 접점 + 교점", NEON), ("  →  다섯제곱 ÷ 20", WHITE)]),
+         cap=[("삼중근 + 단순근", NEON), ("  →  다섯제곱 ÷ 20", WHITE)]),
     dict(no="04", head="사차함수", sub="두 점에서 접할 때",
          m=2, n=2, den=30, a=0.18, al=-1.0, be=3.0, line=(0.3, 0.6),
          formula=r"$S=\frac{|a|(\beta-\alpha)^{5}}{30}$",
          shape=r"$f-g=a(x-\alpha)^{2}(x-\beta)^{2}$",
-         cap=[("접점 2개", NEON), ("  →  다섯제곱 ÷ 30", WHITE)]),
+         cap=[("중근 2개", NEON), ("  →  다섯제곱 ÷ 30", WHITE)]),
 ]
 
 INTRO_LEN = 5.0
@@ -154,35 +154,71 @@ CASE_LEN = 8.5
 OUTRO_LEN = 7.0
 
 
+PARTS = {
+    "A": dict(idx=[0, 1], ep="1편", name="이차 · 삼차함수 편",
+              title=[("이차 · 삼차 ", WHITE), ("넓이 공식", YELLOW)],
+              tiles=[("6", "이차 · 서로 다른 두 근"), ("12", "삼차 · 중근 + 단순근")],
+              big="÷6   ÷12", file="01_넓이공식_이차삼차_6-12"),
+    "B": dict(idx=[2, 3], ep="2편", name="사차함수 편",
+              title=[("사차함수 ", WHITE), ("넓이 공식", YELLOW)],
+              tiles=[("20", "사차 · 삼중근 + 단순근"), ("30", "사차 · 중근 2개")],
+              big="÷20   ÷30", file="02_넓이공식_사차_20-30"),
+}
+PART = PARTS["A"]
+
+
 def draw_intro(fig, t):
+    P = PART
     chrome(fig)
     p = seg(t, 0.0, 0.6)
     tagline(fig, "탄탄한 내신대비 자료", 0.875, p)
     fig.text(0.07, 0.80, "미적분Ⅰ", fontsize=78, fontweight="black", color=NEON,
              va="center", ha="left", alpha=p)
+    fig.text(0.93, 0.80, P["ep"], fontsize=30, fontweight="black", color=INK,
+             va="center", ha="right", alpha=p,
+             bbox=dict(boxstyle="round,pad=0.45,rounding_size=0.3", fc=YELLOW,
+                       ec="none", alpha=p))
     p2 = seg(t, 0.3, 0.9)
-    rich(fig, 0.73, [("넓이 공식 ", WHITE), ("4개", YELLOW), ("면 끝", WHITE)], 72,
-         x=0.07, ha="left", alpha=p2)
-    # 2x2 number tiles
-    nums = [("6", "이차 · 교점 2개"), ("12", "삼차 · 접점+교점"),
-            ("20", "사차 · 세 겹 접점"), ("30", "사차 · 접점 2개")]
-    for i, (s, lab) in enumerate(nums):
-        p = seg(t, 1.0 + 0.3 * i, 1.5 + 0.3 * i)
+    rich(fig, 0.73, P["title"], 66, x=0.07, ha="left", alpha=p2)
+    for i, (s_, lab) in enumerate(P["tiles"]):
+        p = seg(t, 1.0 + 0.4 * i, 1.5 + 0.4 * i)
         if p <= 0:
             continue
-        cx = 0.29 if i % 2 == 0 else 0.71
-        cy = (0.53 if i < 2 else 0.35) - 0.015 * (1 - p)
-        fig.patches.append(FancyBboxPatch((cx - 0.19, cy - 0.075), 0.38, 0.15,
+        cx = 0.29 if i == 0 else 0.71
+        cy = 0.47 - 0.015 * (1 - p)
+        fig.patches.append(FancyBboxPatch((cx - 0.19, cy - 0.11), 0.38, 0.22,
                                           boxstyle="round,pad=0,rounding_size=0.03",
                                           transform=fig.transFigure, fc="#03140a",
                                           ec=NEON, lw=3, alpha=0.9 * p))
-        fig.text(cx, cy + 0.018, s, fontsize=96, fontweight="black", color=NEON,
+        fig.text(cx, cy + 0.03, "÷" + s_, fontsize=104, fontweight="black", color=NEON,
                  ha="center", va="center", alpha=p)
-        fig.text(cx, cy - 0.048, lab, fontsize=22, fontweight="bold", color=WHITE,
+        fig.text(cx, cy - 0.07, lab, fontsize=23, fontweight="bold", color=WHITE,
                  ha="center", va="center", alpha=p)
-    p = seg(t, 2.6, 3.2)
-    rich(fig, 0.215, [("이 숫자만 알면 ", WHITE), ("적분 계산 없이", YELLOW),
-                      (" 바로 답", WHITE)], 34, alpha=p)
+    p = seg(t, 2.4, 3.0)
+    rich(fig, 0.27, [("이 숫자만 알면 ", WHITE), ("적분 계산 없이", YELLOW),
+                     (" 바로 답", WHITE)], 34, alpha=p)
+    p = seg(t, 3.0, 3.6)
+    fig.text(0.5, 0.215, "공식 → 예제 순서로 바로 연습해요", fontsize=26,
+             fontweight="bold", color=MUTED, ha="center", va="center", alpha=p)
+
+
+def draw_cover(fig, t=0):
+    P = PART
+    chrome(fig)
+    tagline(fig, "탄탄한 내신대비 자료", 0.845)
+    fig.text(0.5, 0.775, P["ep"], fontsize=34, fontweight="black", color=INK,
+             ha="center", va="center",
+             bbox=dict(boxstyle="round,pad=0.45,rounding_size=0.3", fc=YELLOW, ec="none"))
+    fig.text(0.5, 0.69, "미적분Ⅰ 넓이 공식", fontsize=72, fontweight="black",
+             color=WHITE, ha="center", va="center")
+    fig.text(0.5, 0.545, P["big"], fontsize=125, fontweight="black", color=NEON,
+             ha="center", va="center")
+    fig.text(0.5, 0.425, P["name"], fontsize=40, fontweight="black", color=INK,
+             ha="center", va="center",
+             bbox=dict(boxstyle="round,pad=0.5,rounding_size=1.0", fc=NEON, ec="none"))
+    rich(fig, 0.33, [("적분 계산 없이 ", WHITE), ("10초 컷", YELLOW)], 46)
+    fig.text(0.5, 0.265, "공식 + 예제 풀이까지", fontsize=30, fontweight="bold",
+             color=MUTED, ha="center", va="center")
 
 
 def draw_case(fig, t, c):
@@ -285,6 +321,7 @@ def draw_outro(fig, t):
         (r"$a(x-\alpha)^{3}(x-\beta)$", r"$(\beta-\alpha)^{5}$", "20"),
         (r"$a(x-\alpha)^{2}(x-\beta)^{2}$", r"$(\beta-\alpha)^{5}$", "30"),
     ]
+    rows = [rows[k] for k in PART["idx"]]
     for i, (sh, pw, dn) in enumerate(rows):
         p = seg(t, 0.5 + 0.35 * i, 1.0 + 0.35 * i)
         if p <= 0:
@@ -302,14 +339,14 @@ def draw_outro(fig, t):
         fig.text(0.63, y, pw, ha="center", va="center", fontsize=31, color=YELLOW, alpha=p)
         fig.text(0.865, y, "÷" + dn, ha="center", va="center", fontsize=40,
                  fontweight="black", color=INK, alpha=p)
-    p = seg(t, 2.3, 2.9)
-    fig.text(0.5, 0.29, "같은 a, α, β 만 찾으면 대입 한 번", ha="center", va="center",
+    p = seg(t, 1.6, 2.2)
+    fig.text(0.5, 0.45, "같은 a, α, β 만 찾으면 대입 한 번", ha="center", va="center",
              fontsize=30, fontweight="bold", color=WHITE, alpha=p)
-    p = seg(t, 3.2, 3.8)
-    rich(fig, 0.225, [("⚠ 서술형", YELLOW), ("은 정적분 풀이 과정을 꼭 쓰기", WHITE)], 27,
+    p = seg(t, 2.4, 3.0)
+    rich(fig, 0.385, [("⚠ 서술형", YELLOW), ("은 정적분 풀이 과정을 꼭 쓰기", WHITE)], 27,
          weight="bold", alpha=p)
-    p = seg(t, 4.0, 4.6)
-    rich(fig, 0.145, [("저장", NEON), ("해두고 시험 전날 다시 보기", WHITE)], 30, alpha=p)
+    p = seg(t, 3.2, 3.8)
+    rich(fig, 0.30, [("저장", NEON), ("해두고 시험 전날 다시 보기", WHITE)], 30, alpha=p)
 
 
 EXAMPLE_LEN = 9.5
@@ -320,7 +357,7 @@ EXAMPLES = [
          f=lambda x: x ** 2 - 2 * x, g=lambda x: x + 4, al=-1, be=4,
          xr=(-2.3, 5.3), xlim=(-2.6, 5.6), ylim=(-2.2, 11),
          eq=r"$x^{2}-2x=x+4\ \Rightarrow\ (x+1)(x-4)=0$",
-         res=r"→  $\alpha=-1,\ \beta=4$   (교점 2개)",
+         res=r"→  $\alpha=-1,\ \beta=4$   (서로 다른 두 근)",
          formula=r"$S=\frac{|1|\cdot\{4-(-1)\}^{3}}{6}$", ans=r"$=\frac{125}{6}$",
          chk="125/6"),
     dict(no="02", den=12,
@@ -328,7 +365,7 @@ EXAMPLES = [
          f=lambda x: x ** 3, g=lambda x: 3 * x - 2, al=-2, be=1,
          xr=(-2.45, 2.0), xlim=(-2.8, 2.4), ylim=(-11, 6),
          eq=r"$x^{3}-3x+2=(x-1)^{2}(x+2)=0$",
-         res=r"→  $\alpha=-2,\ \beta=1$   ($x=1$ 에서 접함)",
+         res=r"→  $\alpha=-2,\ \beta=1$   ($x=1$ 중근 → 접점)",
          formula=r"$S=\frac{|1|\cdot\{1-(-2)\}^{4}}{12}$", ans=r"$=\frac{27}{4}$",
          chk="27/4"),
     dict(no="03", den=20,
@@ -336,7 +373,7 @@ EXAMPLES = [
          f=lambda x: x ** 4 - 2 * x ** 3, g=lambda x: 0 * x, al=0, be=2,
          xr=(-0.75, 2.45), xlim=(-1.0, 2.7), ylim=(-2.6, 3.2),
          eq=r"$x^{4}-2x^{3}=x^{3}(x-2)=0$",
-         res=r"→  $\alpha=0,\ \beta=2$   ($x=0$ 세 겹)",
+         res=r"→  $\alpha=0,\ \beta=2$   ($x=0$ 삼중근)",
          formula=r"$S=\frac{|1|\cdot(2-0)^{5}}{20}$", ans=r"$=\frac{8}{5}$",
          chk="8/5"),
     dict(no="04", den=30,
@@ -344,7 +381,7 @@ EXAMPLES = [
          f=lambda x: x ** 4 - 2 * x ** 2, g=lambda x: -1 + 0 * x, al=-1, be=1,
          xr=(-1.65, 1.65), xlim=(-1.9, 1.9), ylim=(-1.7, 2.4),
          eq=r"$x^{4}-2x^{2}+1=(x+1)^{2}(x-1)^{2}=0$",
-         res=r"→  $\alpha=-1,\ \beta=1$   (두 점에서 접함)",
+         res=r"→  $\alpha=-1,\ \beta=1$   (중근 2개 → 접점 2개)",
          formula=r"$S=\frac{|1|\cdot\{1-(-1)\}^{5}}{30}$", ans=r"$=\frac{16}{15}$",
          chk="16/15"),
 ]
@@ -445,11 +482,15 @@ def draw_example(fig, t, e):
          24, weight="bold", alpha=p)
 
 
-SCENES = [("intro", INTRO_LEN, draw_intro)]
-for c, e in zip(CASES, EXAMPLES):
-    SCENES.append((f"case{c['no']}", CASE_LEN, (lambda cc: (lambda fig, t: draw_case(fig, t, cc)))(c)))
-    SCENES.append((f"ex{e['no']}", EXAMPLE_LEN, (lambda ee: (lambda fig, t: draw_example(fig, t, ee)))(e)))
-SCENES.append(("outro", OUTRO_LEN, draw_outro))
+def build_scenes():
+    sc = [("intro", INTRO_LEN, draw_intro)]
+    for k in PART["idx"]:
+        c, e = CASES[k], EXAMPLES[k]
+        sc.append((f"case{c['no']}", CASE_LEN, (lambda cc: (lambda fig, t: draw_case(fig, t, cc)))(c)))
+        sc.append((f"ex{e['no']}", EXAMPLE_LEN, (lambda ee: (lambda fig, t: draw_example(fig, t, ee)))(e)))
+    sc.append(("outro", OUTRO_LEN, draw_outro))
+    sc.append(("cover", 1, draw_cover))
+    return sc
 
 
 def render_frame(fn, t):
@@ -485,15 +526,17 @@ def render_scene(name, length, fn, outdir):
 
 if __name__ == "__main__":
     BG = make_bg()
-    mode = sys.argv[1]
+    mode, part = sys.argv[1], sys.argv[2]
+    PART = PARTS[part]
+    SCENES = build_scenes()
+    from PIL import Image
     if mode == "still":
-        name, t, out = sys.argv[2], float(sys.argv[3]), sys.argv[4]
-        from PIL import Image
+        name, t, out = sys.argv[3], float(sys.argv[4]), sys.argv[5]
         Image.fromarray(render_frame({n: f for n, _, f in SCENES}[name], t)).save(out)
     elif mode == "render":
-        outdir = sys.argv[2]
+        outdir = sys.argv[3]
         os.makedirs(outdir, exist_ok=True)
-        only = sys.argv[3:] or [n for n, _, _ in SCENES]
+        only = sys.argv[4:] or [n for n, _, _ in SCENES if n != "cover"]
         for n, L, f in SCENES:
             if n in only:
                 print("render", n, flush=True)
