@@ -157,12 +157,16 @@ OUTRO_LEN = 7.0
 PARTS = {
     "A": dict(idx=[0, 1], ep="1편", name="이차 · 삼차함수 편",
               title=[("이차 · 삼차 ", WHITE), ("넓이 공식", YELLOW)],
-              tiles=[("6", "이차 · 서로 다른 두 근"), ("12", "삼차 · 중근 + 단순근")],
+              tiles=[("÷6", "이차 · 서로 다른 두 근"), ("÷12", "삼차 · 중근 + 단순근")],
               big="÷6   ÷12", file="01_넓이공식_이차삼차_6-12"),
     "B": dict(idx=[2, 3], ep="2편", name="사차함수 편",
               title=[("사차함수 ", WHITE), ("넓이 공식", YELLOW)],
-              tiles=[("20", "사차 · 삼중근 + 단순근"), ("30", "사차 · 중근 2개")],
+              tiles=[("÷20", "사차 · 삼중근 + 단순근"), ("÷30", "사차 · 중근 2개")],
               big="÷20   ÷30", file="02_넓이공식_사차_20-30"),
+    "C": dict(idx=[], ep="3편", name="삼차함수 세 교점 (등간격) 편",
+              title=[("세 교점 ", WHITE), ("등간격", YELLOW), (" 넓이", WHITE)],
+              tiles=[("÷4", "한쪽 넓이  |a|d⁴/4"), (r"$S_1=S_2$", "두 넓이는 항상 같다")],
+              big="÷4", file="03_넓이공식_삼차등간격"),
 }
 PART = PARTS["A"]
 
@@ -190,7 +194,7 @@ def draw_intro(fig, t):
                                           boxstyle="round,pad=0,rounding_size=0.03",
                                           transform=fig.transFigure, fc="#03140a",
                                           ec=NEON, lw=3, alpha=0.9 * p))
-        fig.text(cx, cy + 0.03, "÷" + s_, fontsize=104, fontweight="black", color=NEON,
+        fig.text(cx, cy + 0.03, s_, fontsize=104 if len(s_) <= 3 else 66, fontweight="black", color=NEON,
                  ha="center", va="center", alpha=p)
         fig.text(cx, cy - 0.07, lab, fontsize=23, fontweight="bold", color=WHITE,
                  ha="center", va="center", alpha=p)
@@ -390,7 +394,7 @@ EXAMPLES = [
 def draw_example(fig, t, e):
     chrome(fig)
     pa = seg(t, 0.0, 0.5)
-    fig.text(0.07, 0.885, f"TYPE {e['no']}  ·  ÷{e['den']}", fontsize=24,
+    fig.text(0.07, 0.885, e.get("chip", f"TYPE {e['no']}  ·  ÷{e['den']}"), fontsize=24,
              fontweight="black", color=INK, ha="left", va="center", alpha=pa,
              bbox=dict(boxstyle="round,pad=0.45,rounding_size=0.3", fc=NEON,
                        ec="none", alpha=pa))
@@ -419,6 +423,7 @@ def draw_example(fig, t, e):
         sp.set_visible(False)
     ax.set_xticks([]); ax.set_yticks([])
     f, g, al, be = e["f"], e["g"], e["al"], e["be"]
+    roots = e.get("roots", [(al, r"$\alpha$"), (be, r"$\beta$")])
     xs = np.linspace(*e["xr"], 500)
     ax.set_xlim(*e["xlim"]); ax.set_ylim(*e["ylim"])
     ax.axhline(0, color="#1f4a2c", lw=2, alpha=pc0)
@@ -452,15 +457,15 @@ def draw_example(fig, t, e):
         fig.text(0.11, 0.322, e["res"], fontsize=28, fontweight="bold", color=YELLOW,
                  ha="left", va="center", alpha=p)
         dy = (e["ylim"][1] - e["ylim"][0]) * 0.06
-        for xv, lab in ((al, r"$\alpha$"), (be, r"$\beta$")):
+        for xv, lab in roots:
             ax.plot([xv], [g(xv)], "o", ms=15, color=NEON, mec=INK, mew=3,
                     zorder=6, alpha=p)
-            ax.text(xv, g(xv) - dy, lab, fontsize=34, color=WHITE, ha="center",
+            ax.text(xv + e.get("lab_dx", 0), g(xv) - dy, lab, fontsize=34, color=WHITE, ha="center",
                     va="top", alpha=p, zorder=7)
     # ② 넓이 공식
     p = seg(t, 5.5, 6.0)
     if p > 0:
-        fig.text(0.07, 0.275, f"②  넓이 공식  (÷{e['den']})", fontsize=30,
+        fig.text(0.07, 0.275, e.get("step2", f"②  넓이 공식  (÷{e['den']})"), fontsize=30,
                  fontweight="black", color=NEON, ha="left", va="center", alpha=p)
     pF = seg(t, 6.0, 6.6)
     if pF > 0:
@@ -482,13 +487,160 @@ def draw_example(fig, t, e):
          24, weight="bold", alpha=p)
 
 
+
+EQ_EX = dict(no="05", den=4, chip="등간격  ·  ÷4",
+             prob=[r"곡선 $y=x^{3}-3x$ 와 직선 $y=x$ 로", "둘러싸인 부분의 넓이는?"],
+             f=lambda x: x ** 3 - 3 * x, g=lambda x: x, al=-2, be=2,
+             roots=[(-2, r"$\alpha$"), (0, r"$\beta$"), (2, r"$\gamma$")], lab_dx=0.25,
+             xr=(-2.35, 2.35), xlim=(-2.7, 2.7), ylim=(-6.5, 6.5),
+             eq=r"$x^{3}-3x=x\ \Rightarrow\ x(x+2)(x-2)=0$",
+             res=r"→  $x=-2,\ 0,\ 2$   (간격 $d=2$, 등간격)",
+             step2="②  넓이 공식  (한쪽 ÷4, 두 배)",
+             formula=r"$S=2\times\frac{|1|\cdot 2^{4}}{4}$", ans=r"$=8$", chk="8")
+
+
+def draw_case_eq(fig, t):
+    chrome(fig)
+    pa = seg(t, 0.0, 0.5)
+    fig.text(0.07, 0.885, "TYPE 05  ·  등간격", fontsize=24, fontweight="black",
+             color=INK, ha="left", va="center", alpha=pa,
+             bbox=dict(boxstyle="round,pad=0.45,rounding_size=0.3", fc=NEON,
+                       ec="none", alpha=pa))
+    fig.text(0.07, 0.832, "삼차함수", fontsize=64, fontweight="black", color=WHITE,
+             ha="left", va="center", alpha=pa)
+    fig.text(0.07, 0.781, "직선과 세 점에서 같은 간격으로 만날 때", fontsize=30,
+             fontweight="bold", color=YELLOW, ha="left", va="center", alpha=pa)
+    pc0 = seg(t, 0.2, 0.7)
+    fig.patches.append(FancyBboxPatch((0.05, 0.395), 0.90, 0.345,
+                                      boxstyle="round,pad=0,rounding_size=0.03",
+                                      transform=fig.transFigure, fc="#020c05",
+                                      ec=NEON_D, lw=2, alpha=0.8 * pc0))
+    ax = fig.add_axes([0.08, 0.41, 0.84, 0.315])
+    ax.set_zorder(5); ax.set_facecolor("none")
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    ax.set_xticks([]); ax.set_yticks([])
+    d0 = 2.0
+    g = lambda x: 0.4 * x + 0.6
+    f = lambda x: g(x) + 0.45 * (x + d0) * x * (x - d0)
+    xs = np.linspace(-2.75, 2.75, 600)
+    ax.set_xlim(-3.3, 3.3); ax.set_ylim(-3.6, 4.8)
+    ax.axhline(0, color="#1f4a2c", lw=2, alpha=pc0)
+    ax.axvline(0, color="#1f4a2c", lw=2, alpha=pc0)
+    pcv = seg(t, 0.8, 2.3)
+    if pcv > 0:
+        nn = max(2, int(len(xs) * pcv))
+        ax.plot(xs[:nn], f(xs[:nn]), color=CURVE, lw=6, zorder=4, solid_capstyle="round")
+    pl = seg(t, 2.1, 3.0)
+    if pl > 0:
+        xl = np.linspace(-3.3, 3.3, 300)
+        nn = max(2, int(len(xl) * pl))
+        ax.plot(xl[:nn], g(xl[:nn]), color=LINE, lw=5, zorder=3, solid_capstyle="round")
+    pm = seg(t, 3.0, 3.5)
+    if pm > 0:
+        for xv, lab in ((-d0, r"$\alpha$"), (0, r"$\beta$"), (d0, r"$\gamma$")):
+            ax.plot([xv], [g(xv)], "o", ms=17, color=NEON, mec=INK, mew=3, zorder=6,
+                    alpha=pm)
+            ax.text(xv + 0.28, g(xv) - 0.25, lab, fontsize=38, color=WHITE, ha="center",
+                    va="top", alpha=pm, zorder=7)
+        # d arrows
+        yb = -3.0
+        for xa, xb in ((-d0, 0), (0, d0)):
+            ax.annotate("", xy=(xb, yb), xytext=(xa, yb), alpha=pm,
+                        arrowprops=dict(arrowstyle="<->", color=MUTED, lw=2.5))
+            ax.text((xa + xb) / 2, yb + 0.15, r"$d$", fontsize=34, color=MUTED,
+                    ha="center", va="bottom", alpha=pm)
+    p1 = seg(t, 3.5, 4.5)
+    if p1 > 0:
+        xr = np.linspace(-d0, -d0 + d0 * p1, 200)
+        ax.fill_between(xr, f(xr), g(xr), color=NEON, alpha=0.42, zorder=2, lw=0,
+                        hatch="//", edgecolor=NEON)
+    p2 = seg(t, 4.5, 5.5)
+    if p2 > 0:
+        xr = np.linspace(0, d0 * p2, 200)
+        ax.fill_between(xr, f(xr), g(xr), color=YELLOW, alpha=0.40, zorder=2, lw=0,
+                        hatch="\\\\", edgecolor=YELLOW)
+    pS = seg(t, 5.5, 6.0)
+    if pS > 0:
+        ax.text(-1.0, g(-1.0) + 0.55, r"$S_1$", fontsize=40, color=WHITE, ha="center",
+                va="center", alpha=pS, zorder=8)
+        ax.text(1.0, g(1.0) - 0.55, r"$S_2$", fontsize=40, color=WHITE, ha="center",
+                va="center", alpha=pS, zorder=8)
+    pF = seg(t, 6.0, 6.6)
+    if pF > 0:
+        yy = 0.30 - 0.01 * (1 - pF)
+        fig.patches.append(FancyBboxPatch((0.05, yy - 0.065), 0.90, 0.13,
+                                          boxstyle="round,pad=0,rounding_size=0.03",
+                                          transform=fig.transFigure, fc=WHITE,
+                                          ec="none", alpha=pF))
+        fig.text(0.40, yy + 0.008, r"$S_1=S_2=\frac{|a|\,d^{4}}{4}$", fontsize=56,
+                 color=INK, ha="center", va="center", alpha=pF)
+        fig.text(0.82, yy, "÷4", fontsize=50, fontweight="black", color=INK,
+                 ha="center", va="center", alpha=pF,
+                 bbox=dict(boxstyle="round,pad=0.3,rounding_size=0.6", fc=NEON,
+                           ec="none", alpha=pF))
+    pS = seg(t, 6.7, 7.3)
+    if pS > 0:
+        fig.text(0.5, 0.195, r"$\beta-\alpha=\gamma-\beta=d$ ,   전체 넓이 $=|a|\,d^{4}/2$",
+                 fontsize=30, color=MUTED, ha="center", va="center", alpha=pS)
+        rich(fig, 0.145, [("가운데 교점 = 변곡점", NEON), ("  →  두 넓이가 같음", WHITE)], 30,
+             alpha=pS)
+    fig.text(0.5, 0.105, "a : f − g 의 최고차항 계수", ha="center", va="center",
+             fontsize=22, color=MUTED, alpha=seg(t, 7.3, 7.9))
+
+
+def draw_outro_eq(fig, t):
+    chrome(fig)
+    p = seg(t, 0.0, 0.5)
+    fig.text(0.07, 0.885, "SUMMARY", fontsize=24, fontweight="black", color=INK,
+             ha="left", va="center", alpha=p,
+             bbox=dict(boxstyle="round,pad=0.45,rounding_size=0.3", fc=NEON,
+                       ec="none", alpha=p))
+    rich(fig, 0.83, [("한 장으로 ", WHITE), ("끝", YELLOW)], 64, x=0.07, ha="left", alpha=p)
+    rows = [("세 교점 등간격 (간격 d)", r"$S_1=S_2$"),
+            ("한쪽 넓이", r"$\frac{|a|\,d^{4}}{4}$"),
+            ("전체 넓이", r"$\frac{|a|\,d^{4}}{2}$"),
+            ("가운데 교점", "변곡점")]
+    for i, (lab, val) in enumerate(rows):
+        p = seg(t, 0.5 + 0.35 * i, 1.0 + 0.35 * i)
+        if p <= 0:
+            continue
+        y = 0.71 - 0.085 * i
+        fig.patches.append(FancyBboxPatch((0.05, y - 0.034), 0.90, 0.068,
+                                          boxstyle="round,pad=0,rounding_size=0.02",
+                                          transform=fig.transFigure, fc="#03140a",
+                                          ec=NEON_D, lw=2, alpha=0.9 * p))
+        fig.patches.append(FancyBboxPatch((0.62, y - 0.034), 0.33, 0.068,
+                                          boxstyle="round,pad=0,rounding_size=0.02",
+                                          transform=fig.transFigure, fc=NEON,
+                                          ec="none", alpha=p))
+        fig.text(0.08, y, lab, ha="left", va="center", fontsize=28, fontweight="bold",
+                 color=WHITE, alpha=p)
+        fig.text(0.785, y, val, ha="center", va="center",
+                 fontsize=50 if "frac" in val else 38,
+                 fontweight="black", color=INK, alpha=p)
+    p = seg(t, 2.2, 2.8)
+    fig.text(0.5, 0.39, "두 부분 넓이가 같다 → 직선이 변곡점을 지난다", ha="center",
+             va="center", fontsize=28, fontweight="bold", color=WHITE, alpha=p)
+    p = seg(t, 2.8, 3.4)
+    rich(fig, 0.33, [("⚠ 서술형", YELLOW), ("은 정적분 풀이 과정을 꼭 쓰기", WHITE)], 27,
+         weight="bold", alpha=p)
+    p = seg(t, 3.4, 4.0)
+    rich(fig, 0.255, [("저장", NEON), ("해두고 시험 전날 다시 보기", WHITE)], 30, alpha=p)
+
+
 def build_scenes():
     sc = [("intro", INTRO_LEN, draw_intro)]
     for k in PART["idx"]:
         c, e = CASES[k], EXAMPLES[k]
         sc.append((f"case{c['no']}", CASE_LEN, (lambda cc: (lambda fig, t: draw_case(fig, t, cc)))(c)))
         sc.append((f"ex{e['no']}", EXAMPLE_LEN, (lambda ee: (lambda fig, t: draw_example(fig, t, ee)))(e)))
-    sc.append(("outro", OUTRO_LEN, draw_outro))
+    if PART is PARTS["C"]:
+        sc.append(("case05", CASE_LEN, draw_case_eq))
+        sc.append(("ex05", EXAMPLE_LEN, (lambda fig, t: draw_example(fig, t, EQ_EX))))
+        sc.append(("outro", OUTRO_LEN, draw_outro_eq))
+    else:
+        sc.append(("outro", OUTRO_LEN, draw_outro))
     sc.append(("cover", 1, draw_cover))
     return sc
 
