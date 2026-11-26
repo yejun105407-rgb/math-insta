@@ -663,7 +663,10 @@ def fade(img, t, length):
     return (img.astype(np.float32) * k + BG.astype(np.float32) * (1 - k)).astype(np.uint8)
 
 
-def render_scene(name, length, fn, outdir):
+def render_scene(name, length, fn, outdir, slow=None, hold=None):
+    global SLOW, HOLD
+    if slow is not None:
+        SLOW, HOLD = slow, hold
     tmp = os.path.join(outdir, f"{name}.tmp.mp4")
     final = os.path.join(outdir, f"{name}.mp4")
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
@@ -688,6 +691,16 @@ if __name__ == "__main__":
     if mode == "still":
         name, t, out = sys.argv[3], float(sys.argv[4]), sys.argv[5]
         Image.fromarray(render_frame({n: f for n, _, f in SCENES}[name], t)).save(out)
+    elif mode == "fit":
+        # fit <part> <outdir> name=voice_seconds ...  (voice starts at 0.3s, 1.0s tail)
+        outdir = sys.argv[3]
+        os.makedirs(outdir, exist_ok=True)
+        want = dict(a.split("=") for a in sys.argv[4:])
+        for n, L, f in SCENES:
+            if n in want:
+                v = float(want[n])
+                print("fit", n, v, flush=True)
+                render_scene(n, L, f, outdir, slow=(v + 0.3) / L, hold=1.0)
     elif mode == "render":
         outdir = sys.argv[3]
         os.makedirs(outdir, exist_ok=True)
