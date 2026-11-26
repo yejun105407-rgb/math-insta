@@ -1,31 +1,30 @@
-"""미적분Ⅰ 넓이 공식(6·12·20·30) 세로 릴스 영상 생성기.
+"""홍예준T · 미적분Ⅰ 넓이 공식(6·12·20·30) 세로 릴스 영상 생성기 (v2, 브랜드 스타일).
 
 usage:
-  python3 area_video.py still <scene> <t> <out.png>
-  python3 area_video.py render <outdir>
+  python3 area_video2.py still <scene> <t> <out.png>
+  python3 area_video2.py render <outdir> [scene ...]
 """
 import sys, os, subprocess
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib import font_manager as fm
-from matplotlib.patches import FancyBboxPatch
+from matplotlib.patches import FancyBboxPatch, Circle, Polygon, Ellipse
 
 W, H, FPS = 1080, 1920, 30
 DPI = 100
 
-BG = "#0e1628"
-PANEL = "#16223a"
-WHITE = "#f4f6fb"
-MUTED = "#8a97b4"
-YELLOW = "#ffcf3f"
-CURVE = "#ff6b81"
-LINE = "#49c6f0"
-FILLC = "#ffcf3f"
+NEON = "#2bff6e"
+NEON_D = "#16a34a"
+YELLOW = "#ffd23f"
+WHITE = "#ffffff"
+MUTED = "#9fb5a6"
+INK = "#06110a"
+RED = "#ff4d2e"
+CURVE = "#ffffff"
+LINE = "#ffd23f"
 
-KR = "Noto Sans CJK KR"
-plt.rcParams["font.family"] = KR
+plt.rcParams["font.family"] = "Noto Sans CJK KR"
 plt.rcParams["mathtext.fontset"] = "cm"
 plt.rcParams["axes.unicode_minus"] = False
 
@@ -36,109 +35,179 @@ def ease(p):
 
 
 def seg(t, a, b):
-    """progress of t in [a,b] with easing"""
     if b <= a:
         return 1.0 if t >= b else 0.0
     return ease((t - a) / (b - a))
 
 
+# ---------------- background (rendered once) ----------------
+def make_bg():
+    y = np.linspace(0, 1, H)[:, None]
+    top = np.array([0x10, 0x6b, 0x33], float)
+    mid = np.array([0x04, 0x22, 0x10], float)
+    bot = np.array([0x01, 0x07, 0x03], float)
+    k1 = np.clip(y / 0.45, 0, 1)
+    k2 = np.clip((y - 0.45) / 0.55, 0, 1)
+    col = np.where(y < 0.45, top * (1 - k1) + mid * k1, mid * (1 - k2) + bot * k2)
+    img = np.repeat(col[:, None, :], W, axis=1).reshape(H, W, 3)
+    fig = plt.figure(figsize=(W / DPI, H / DPI), dpi=DPI)
+    fig.figimage(img.astype(np.uint8), 0, 0, origin="upper")
+    # rings (deco) — top area
+    def ring(cx, cy, r, lw, a):
+        fig.patches.append(Ellipse((cx, cy), 2 * r, 2 * r * W / H,
+                                   transform=fig.transFigure,
+                                   fill=False, ec=NEON_D, lw=lw, alpha=a))
+    ring(0.80, 0.905, 0.075, 16, 0.30)
+    ring(0.93, 0.80, 0.045, 10, 0.22)
+
+    # big soft circle lower-left
+    fig.patches.append(Ellipse((0.02, 0.28), 0.60, 0.60 * W / H, transform=fig.transFigure,
+                              fc=NEON_D, ec="none", alpha=0.07))
+    fig.canvas.draw()
+    bg = np.asarray(fig.canvas.buffer_rgba())[:, :, :3].copy()
+    plt.close(fig)
+    return bg
+
+
+BG = None
+
+
+def new_fig():
+    fig = plt.figure(figsize=(W / DPI, H / DPI), dpi=DPI)
+    fig.figimage(BG, 0, 0, origin="upper")
+    return fig
+
+
+def rich(fig, y, parts, fs, weight="black", x=0.5, ha="center", alpha=1.0):
+    """multi-colored one-line text. parts = [(text, color), ...]"""
+    r = fig.canvas.get_renderer()
+    ts = [fig.text(0, y, s, color=c, fontsize=fs, fontweight=weight, va="center",
+                   ha="left", alpha=alpha) for s, c in parts]
+    ws = [t.get_window_extent(r).width / W for t in ts]
+    total = sum(ws)
+    x0 = x - total / 2 if ha == "center" else x
+    for t, w in zip(ts, ws):
+        t.set_x(x0)
+        x0 += w
+
+
+def logo(fig, alpha=1.0):
+    for dx in (0.0, 0.022):
+        x = 0.065 + dx
+        fig.patches.append(Polygon([(x, 0.950), (x + 0.010, 0.950), (x + 0.022, 0.968),
+                                    (x + 0.012, 0.968)], closed=True,
+                                   transform=fig.transFigure, fc=NEON, ec="none",
+                                   alpha=alpha))
+    fig.text(0.118, 0.959, "홍예준T", fontsize=26, fontweight="black", color=NEON,
+             va="center", ha="left", alpha=alpha)
+
+
+def tagline(fig, text, y, alpha=1.0):
+    fig.text(0.5, y, "*  " + " ".join(text) + "  *", ha="center", va="center",
+             fontsize=19, fontweight="bold", color=WHITE, alpha=0.75 * alpha)
+
+
+def subject_band(fig, alpha=1.0):
+    fig.patches.append(FancyBboxPatch((0.0, 0.028), 1.0, 0.058, boxstyle="square,pad=0",
+                                      transform=fig.transFigure, fc=NEON, ec="none",
+                                      alpha=alpha))
+    fig.text(0.065, 0.057, "과목명", fontsize=30, fontweight="black", color=INK,
+             style="italic", va="center", ha="left", alpha=alpha)
+    fig.patches.append(FancyBboxPatch((0.245, 0.040), 0.69, 0.034,
+                                      boxstyle="square,pad=0", transform=fig.transFigure,
+                                      fc=WHITE, ec=INK, lw=3, alpha=alpha))
+    fig.text(0.27, 0.057, "미적분Ⅰ  ·  정적분의 활용", fontsize=27, fontweight="black",
+             color=RED, va="center", ha="left", alpha=alpha)
+
+
+def chrome(fig, alpha=1.0):
+    logo(fig, alpha)
+    subject_band(fig, alpha)
+
+
 # ---------------- cases ----------------
-# f(x) - g(x) = a (x-α)^m (x-β)^n  , region between α and β
 CASES = [
-    dict(tag="CASE 1", head="이차함수 · 직선과 두 점에서 만날 때",
+    dict(no="01", head="이차함수", sub="직선과 두 점에서 만날 때",
          m=1, n=1, den=6, a=0.55, al=-1.0, be=3.0, line=(0.5, 1.2),
          formula=r"$S=\frac{|a|(\beta-\alpha)^{3}}{6}$",
          shape=r"$f-g=a(x-\alpha)(x-\beta)$",
-         cap="교점 2개 → 세제곱 ÷ 6"),
-    dict(tag="CASE 2", head="삼차함수 · 한 점에서 접하고 한 점에서 만날 때",
+         cap=[("교점 2개", NEON), ("  →  세제곱 ÷ 6", WHITE)]),
+    dict(no="02", head="삼차함수", sub="한 점에서 접하고, 한 점에서 만날 때",
          m=2, n=1, den=12, a=0.35, al=-1.0, be=3.0, line=(0.4, 1.0),
          formula=r"$S=\frac{|a|(\beta-\alpha)^{4}}{12}$",
          shape=r"$f-g=a(x-\alpha)^{2}(x-\beta)$",
-         cap="접점 + 교점 → 네제곱 ÷ 12"),
-    dict(tag="CASE 3", head="사차함수 · 변곡점에서 접하고 한 점에서 만날 때",
+         cap=[("접점 + 교점", NEON), ("  →  네제곱 ÷ 12", WHITE)]),
+    dict(no="03", head="사차함수", sub="변곡점에서 접하고, 한 점에서 만날 때",
          m=3, n=1, den=20, a=0.12, al=-1.0, be=3.0, line=(0.3, 1.0),
          formula=r"$S=\frac{|a|(\beta-\alpha)^{5}}{20}$",
          shape=r"$f-g=a(x-\alpha)^{3}(x-\beta)$",
-         cap="세 겹 접점 + 교점 → 다섯제곱 ÷ 20"),
-    dict(tag="CASE 4", head="사차함수 · 두 점에서 접할 때",
+         cap=[("세 겹 접점 + 교점", NEON), ("  →  다섯제곱 ÷ 20", WHITE)]),
+    dict(no="04", head="사차함수", sub="두 점에서 접할 때",
          m=2, n=2, den=30, a=0.18, al=-1.0, be=3.0, line=(0.3, 0.6),
          formula=r"$S=\frac{|a|(\beta-\alpha)^{5}}{30}$",
          shape=r"$f-g=a(x-\alpha)^{2}(x-\beta)^{2}$",
-         cap="접점 2개 → 다섯제곱 ÷ 30"),
+         cap=[("접점 2개", NEON), ("  →  다섯제곱 ÷ 30", WHITE)]),
 ]
 
-INTRO_LEN = 4.5
+INTRO_LEN = 5.0
 CASE_LEN = 8.5
 OUTRO_LEN = 7.0
 
 
-def new_fig():
-    fig = plt.figure(figsize=(W / DPI, H / DPI), dpi=DPI, facecolor=BG)
-    return fig
-
-
-def header(fig, alpha=1.0):
-    fig.text(0.5, 0.935, "적분 안 하고 넓이 구하기", ha="center", va="center",
-             fontsize=46, fontweight="black", color=WHITE, alpha=alpha)
-    pill(fig, 0.5, 0.888, "미적분Ⅰ · 넓이 공식 6 · 12 · 20 · 30", alpha)
-
-
-def pill(fig, x, y, text, alpha=1.0, fs=24, fc=YELLOW, tc=BG):
-    fig.text(x, y, text, ha="center", va="center", fontsize=fs,
-             fontweight="bold", color=tc, alpha=alpha,
-             bbox=dict(boxstyle="round,pad=0.55,rounding_size=1.1",
-                       fc=fc, ec="none", alpha=alpha))
-
-
-def footer(fig, alpha=1.0):
-    fig.text(0.5, 0.045, "저장해두고 시험 전에 다시 보기 📌".replace(" 📌", ""),
-             ha="center", va="center", fontsize=22, color=MUTED, alpha=alpha)
-
-
-# ---------------- scenes ----------------
 def draw_intro(fig, t):
-    header(fig, seg(t, 0.0, 0.6))
-    nums = ["6", "12", "20", "30"]
-    for i, s in enumerate(nums):
-        p = seg(t, 0.8 + 0.35 * i, 1.3 + 0.35 * i)
+    chrome(fig)
+    p = seg(t, 0.0, 0.6)
+    tagline(fig, "탄탄한 내신대비 자료", 0.875, p)
+    fig.text(0.07, 0.80, "미적분Ⅰ", fontsize=78, fontweight="black", color=NEON,
+             va="center", ha="left", alpha=p)
+    p2 = seg(t, 0.3, 0.9)
+    rich(fig, 0.73, [("넓이 공식 ", WHITE), ("4개", YELLOW), ("면 끝", WHITE)], 72,
+         x=0.07, ha="left", alpha=p2)
+    # 2x2 number tiles
+    nums = [("6", "이차 · 교점 2개"), ("12", "삼차 · 접점+교점"),
+            ("20", "사차 · 세 겹 접점"), ("30", "사차 · 접점 2개")]
+    for i, (s, lab) in enumerate(nums):
+        p = seg(t, 1.0 + 0.3 * i, 1.5 + 0.3 * i)
         if p <= 0:
             continue
-        x = [0.128, 0.336, 0.584, 0.832][i]
-        y = 0.56 - 0.03 * (1 - p)
-        fig.text(x, y, s, ha="center", va="center", fontsize=100 * (0.7 + 0.3 * p),
-                 fontweight="black", color=YELLOW, alpha=p)
-        if i > 0:
-            fig.text([0, 0.212, 0.46, 0.708][i], 0.56, "·", ha="center",
-                     va="center", fontsize=60, color=MUTED, alpha=p)
-    p = seg(t, 2.4, 3.0)
-    fig.text(0.5, 0.45, "이 네 숫자만 기억하면", ha="center", va="center",
-             fontsize=40, fontweight="bold", color=WHITE, alpha=p)
-    fig.text(0.5, 0.405, "넓이 문제가 10초 컷", ha="center", va="center",
-             fontsize=40, fontweight="bold", color=WHITE, alpha=p)
-    p = seg(t, 3.2, 3.7)
-    fig.text(0.5, 0.30, r"$\int_{\alpha}^{\beta}$  계산 대신  공식 한 줄", ha="center",
-             va="center", fontsize=30, color=MUTED, alpha=p)
-    footer(fig, seg(t, 0.0, 0.6))
+        cx = 0.29 if i % 2 == 0 else 0.71
+        cy = (0.53 if i < 2 else 0.35) - 0.015 * (1 - p)
+        fig.patches.append(FancyBboxPatch((cx - 0.19, cy - 0.075), 0.38, 0.15,
+                                          boxstyle="round,pad=0,rounding_size=0.03",
+                                          transform=fig.transFigure, fc="#03140a",
+                                          ec=NEON, lw=3, alpha=0.9 * p))
+        fig.text(cx, cy + 0.018, s, fontsize=96, fontweight="black", color=NEON,
+                 ha="center", va="center", alpha=p)
+        fig.text(cx, cy - 0.048, lab, fontsize=22, fontweight="bold", color=WHITE,
+                 ha="center", va="center", alpha=p)
+    p = seg(t, 2.6, 3.2)
+    rich(fig, 0.215, [("이 숫자만 알면 ", WHITE), ("적분 계산 없이", YELLOW),
+                      (" 바로 답", WHITE)], 34, alpha=p)
 
 
 def draw_case(fig, t, c):
-    header(fig)
-    # tag + heading
+    chrome(fig)
     pa = seg(t, 0.0, 0.5)
-    fig.text(0.5, 0.828, c["tag"], ha="center", va="center", fontsize=24,
-             fontweight="bold", color=YELLOW, alpha=pa)
-    fig.text(0.5, 0.795, c["head"], ha="center", va="center", fontsize=33,
-             fontweight="black", color=WHITE, alpha=pa)
-    # formula
-    pf = seg(t, 0.4, 1.0)
-    fig.text(0.5, 0.715, c["formula"], ha="center", va="center", fontsize=62,
-             color=WHITE, alpha=pf)
-    fig.text(0.5, 0.645, c["shape"], ha="center", va="center", fontsize=34,
-             color=MUTED, alpha=pf)
+    # number chip + heading (left aligned)
+    fig.text(0.07, 0.885, f"TYPE {c['no']}", fontsize=24, fontweight="black", color=INK,
+             ha="left", va="center", alpha=pa,
+             bbox=dict(boxstyle="round,pad=0.45,rounding_size=0.3", fc=NEON,
+                       ec="none", alpha=pa))
+    fig.text(0.07, 0.832, c["head"], fontsize=64, fontweight="black", color=WHITE,
+             ha="left", va="center", alpha=pa)
+    fig.text(0.07, 0.781, c["sub"], fontsize=30, fontweight="bold", color=YELLOW,
+             ha="left", va="center", alpha=pa)
 
-    # graph
-    ax = fig.add_axes([0.06, 0.25, 0.88, 0.36])
-    ax.set_facecolor(BG)
+    # graph card
+    pc0 = seg(t, 0.2, 0.7)
+    fig.patches.append(FancyBboxPatch((0.05, 0.395), 0.90, 0.345,
+                                      boxstyle="round,pad=0,rounding_size=0.03",
+                                      transform=fig.transFigure, fc="#020c05",
+                                      ec=NEON_D, lw=2, alpha=0.8 * pc0))
+    ax = fig.add_axes([0.08, 0.41, 0.84, 0.315])
+    ax.set_zorder(5)
+    ax.set_facecolor("none")
+    ax.patch.set_alpha(0)
     for s in ax.spines.values():
         s.set_visible(False)
     ax.set_xticks([]); ax.set_yticks([])
@@ -149,101 +218,103 @@ def draw_case(fig, t, c):
     f = lambda x: g(x) + d(x)
     x0, x1 = -2.6, 4.6
     xs = np.linspace(x0, x1, 600)
-    ys = f(xs)
-    # y-range
     yin = np.concatenate([f(np.linspace(al - 0.8, be + 0.8, 200)), g(xs)])
-    ylo, yhi = yin.min() - 1.0, yin.max() + 1.0
-    ylo = min(ylo, -0.8)
-    ax.set_xlim(x0, x1)
-    ax.set_ylim(ylo, min(yhi, ylo + 12))
-    # axes lines
-    ax.axhline(0, color="#3a4866", lw=2, zorder=1)
-    ax.axvline(0, color="#3a4866", lw=2, zorder=1)
+    ylo = min(yin.min() - 1.0, -0.8)
+    yhi = min(yin.max() + 1.0, ylo + 12)
+    ax.set_xlim(x0, x1); ax.set_ylim(ylo, yhi)
+    ax.axhline(0, color="#1f4a2c", lw=2, zorder=1, alpha=pc0)
+    ax.axvline(0, color="#1f4a2c", lw=2, zorder=1, alpha=pc0)
 
-    pc = seg(t, 1.0, 2.6)
-    if pc > 0:
-        nshow = max(2, int(len(xs) * pc))
-        ax.plot(xs[:nshow], ys[:nshow], color=CURVE, lw=6, zorder=4,
-                solid_capstyle="round")
-    pl = seg(t, 2.4, 3.3)
+    pcv = seg(t, 0.8, 2.3)
+    if pcv > 0:
+        nn = max(2, int(len(xs) * pcv))
+        ax.plot(xs[:nn], f(xs[:nn]), color=CURVE, lw=6, zorder=4, solid_capstyle="round")
+    pl = seg(t, 2.1, 3.0)
     if pl > 0:
-        nshow = max(2, int(len(xs) * pl))
-        ax.plot(xs[:nshow], g(xs[:nshow]), color=LINE, lw=5, zorder=3,
-                solid_capstyle="round")
-    pfill = seg(t, 3.4, 5.4)
-    if pfill > 0:
-        xr = np.linspace(al, al + (be - al) * pfill, 300)
-        ax.fill_between(xr, f(xr), g(xr), color=FILLC, alpha=0.85, zorder=2, lw=0)
-    pm = seg(t, 3.3, 3.8)
+        nn = max(2, int(len(xs) * pl))
+        ax.plot(xs[:nn], g(xs[:nn]), color=LINE, lw=5, zorder=3, solid_capstyle="round")
+    pm = seg(t, 3.0, 3.5)
     if pm > 0:
         for xv, lab in ((al, r"$\alpha$"), (be, r"$\beta$")):
             ax.plot([xv, xv], [ylo, g(xv)], ls=(0, (4, 4)), color=MUTED, lw=2,
                     alpha=pm, zorder=1)
-            ax.plot([xv], [g(xv)], "o", ms=16, color=WHITE, alpha=pm, zorder=6,
-                    mec=BG, mew=3)
-            ax.text(xv, ylo + 0.25, lab, ha="center", va="bottom", fontsize=40,
+            ax.plot([xv], [g(xv)], "o", ms=17, color=NEON, alpha=pm, zorder=6,
+                    mec=INK, mew=3)
+            ax.text(xv, ylo + 0.2, lab, ha="center", va="bottom", fontsize=40,
                     color=WHITE, alpha=pm)
-    # caption + badge
-    pcap = seg(t, 5.6, 6.2)
-    if pcap > 0:
-        pill(fig, 0.5, 0.185, c["cap"], pcap, fs=30, fc=PANEL, tc=WHITE)
-    pb = seg(t, 5.4, 5.9)
-    if pb > 0:
-        fig.text(0.86, 0.715, f"÷{c['den']}", ha="center", va="center",
-                 fontsize=44 * (0.6 + 0.4 * pb), fontweight="black", color=BG,
-                 alpha=pb,
-                 bbox=dict(boxstyle="round,pad=0.35,rounding_size=0.8",
-                           fc=YELLOW, ec="none", alpha=pb))
-    fig.text(0.5, 0.125, "a: 두 함수 차 f−g 의 최고차항 계수", ha="center",
-             va="center", fontsize=24, color=MUTED, alpha=seg(t, 6.2, 6.8))
-    footer(fig)
+    pf = seg(t, 3.4, 5.2)
+    if pf > 0:
+        xr = np.linspace(al, al + (be - al) * pf, 300)
+        ax.fill_between(xr, f(xr), g(xr), color=NEON, alpha=0.42, zorder=2, lw=0,
+                        hatch="//", edgecolor=NEON)
+
+    # formula card (white) appears after the area
+    pF = seg(t, 5.2, 5.8)
+    if pF > 0:
+        yy = 0.30 - 0.01 * (1 - pF)
+        fig.patches.append(FancyBboxPatch((0.05, yy - 0.065), 0.90, 0.13,
+                                          boxstyle="round,pad=0,rounding_size=0.03",
+                                          transform=fig.transFigure, fc=WHITE,
+                                          ec="none", alpha=pF))
+        fig.text(0.40, yy + 0.008, c["formula"], fontsize=58, color=INK,
+                 ha="center", va="center", alpha=pF)
+        fig.text(0.80, yy, f"÷{c['den']}", fontsize=50, fontweight="black", color=INK,
+                 ha="center", va="center", alpha=pF,
+                 bbox=dict(boxstyle="round,pad=0.3,rounding_size=0.6", fc=NEON,
+                           ec="none", alpha=pF))
+    pS = seg(t, 5.9, 6.5)
+    if pS > 0:
+        fig.text(0.5, 0.195, c["shape"], fontsize=32, color=MUTED, ha="center",
+                 va="center", alpha=pS)
+        rich(fig, 0.145, c["cap"], 32, alpha=pS)
+    fig.text(0.5, 0.105, "a : f − g 의 최고차항 계수", ha="center", va="center",
+             fontsize=22, color=MUTED, alpha=seg(t, 6.4, 7.0))
 
 
 def draw_outro(fig, t):
-    header(fig)
-    fig.text(0.5, 0.80, "한 장 요약", ha="center", va="center", fontsize=40,
-             fontweight="black", color=WHITE, alpha=seg(t, 0, 0.5))
+    chrome(fig)
+    p = seg(t, 0.0, 0.5)
+    fig.text(0.07, 0.885, "SUMMARY", fontsize=24, fontweight="black", color=INK,
+             ha="left", va="center", alpha=p,
+             bbox=dict(boxstyle="round,pad=0.45,rounding_size=0.3", fc=NEON,
+                       ec="none", alpha=p))
+    rich(fig, 0.83, [("한 장으로 ", WHITE), ("끝", YELLOW)], 64, x=0.07, ha="left", alpha=p)
     rows = [
         (r"$a(x-\alpha)(x-\beta)$", r"$(\beta-\alpha)^{3}$", "6"),
         (r"$a(x-\alpha)^{2}(x-\beta)$", r"$(\beta-\alpha)^{4}$", "12"),
         (r"$a(x-\alpha)^{3}(x-\beta)$", r"$(\beta-\alpha)^{5}$", "20"),
         (r"$a(x-\alpha)^{2}(x-\beta)^{2}$", r"$(\beta-\alpha)^{5}$", "30"),
     ]
-    p = seg(t, 0.2, 0.7)
-    fig.text(0.08, 0.735, "f − g 의 꼴", ha="left", va="center", fontsize=24,
-             color=MUTED, alpha=p)
-    fig.text(0.63, 0.735, "거듭제곱", ha="center", va="center", fontsize=24,
-             color=MUTED, alpha=p)
-    fig.text(0.87, 0.735, "÷", ha="center", va="center", fontsize=28,
-             color=MUTED, alpha=p)
     for i, (sh, pw, dn) in enumerate(rows):
-        p = seg(t, 0.6 + 0.4 * i, 1.1 + 0.4 * i)
+        p = seg(t, 0.5 + 0.35 * i, 1.0 + 0.35 * i)
         if p <= 0:
             continue
-        y = 0.665 - 0.095 * i
-        box = FancyBboxPatch((0.05, y - 0.037), 0.90, 0.074,
-                             boxstyle="round,pad=0,rounding_size=0.02",
-                             transform=fig.transFigure, fc=PANEL, ec="none",
-                             alpha=p)
-        fig.patches.append(box)
-        fig.text(0.08, y, sh, ha="left", va="center", fontsize=32, color=WHITE, alpha=p)
-        fig.text(0.63, y, pw, ha="center", va="center", fontsize=32, color=WHITE, alpha=p)
-        fig.text(0.87, y, dn, ha="center", va="center", fontsize=50,
-                 fontweight="black", color=YELLOW, alpha=p)
-    p = seg(t, 2.6, 3.2)
-    fig.text(0.5, 0.27, r"$S=\frac{|a|\,(\beta-\alpha)^{\,n+1}}{k}$",
-             ha="center", va="center", fontsize=50, color=WHITE, alpha=p)
-    fig.text(0.5, 0.205, "n: f−g 의 차수   k: 6 · 12 · 20 · 30", ha="center",
-             va="center", fontsize=24, color=MUTED, alpha=p)
-    fig.text(0.5, 0.13, "객관식·단답형에서 시간 아끼는 용도!\n서술형은 정적분 풀이를 꼭 쓰기",
-             ha="center", va="center", fontsize=27, color=MUTED, alpha=seg(t, 3.4, 4.0),
-             linespacing=1.6)
-    footer(fig)
+        y = 0.71 - 0.095 * i
+        fig.patches.append(FancyBboxPatch((0.05, y - 0.038), 0.90, 0.076,
+                                          boxstyle="round,pad=0,rounding_size=0.02",
+                                          transform=fig.transFigure, fc="#03140a",
+                                          ec=NEON_D, lw=2, alpha=0.9 * p))
+        fig.patches.append(FancyBboxPatch((0.78, y - 0.038), 0.17, 0.076,
+                                          boxstyle="round,pad=0,rounding_size=0.02",
+                                          transform=fig.transFigure, fc=NEON,
+                                          ec="none", alpha=p))
+        fig.text(0.08, y, sh, ha="left", va="center", fontsize=31, color=WHITE, alpha=p)
+        fig.text(0.63, y, pw, ha="center", va="center", fontsize=31, color=YELLOW, alpha=p)
+        fig.text(0.865, y, "÷" + dn, ha="center", va="center", fontsize=40,
+                 fontweight="black", color=INK, alpha=p)
+    p = seg(t, 2.3, 2.9)
+    fig.text(0.5, 0.29, "같은 a, α, β 만 찾으면 대입 한 번", ha="center", va="center",
+             fontsize=30, fontweight="bold", color=WHITE, alpha=p)
+    p = seg(t, 3.2, 3.8)
+    rich(fig, 0.225, [("⚠ 서술형", YELLOW), ("은 정적분 풀이 과정을 꼭 쓰기", WHITE)], 27,
+         weight="bold", alpha=p)
+    p = seg(t, 4.0, 4.6)
+    rich(fig, 0.145, [("저장", NEON), ("해두고 시험 전날 다시 보기", WHITE)], 30, alpha=p)
 
 
 SCENES = [("intro", INTRO_LEN, draw_intro)]
-for i, c in enumerate(CASES):
-    SCENES.append((f"case{i+1}", CASE_LEN, (lambda cc: (lambda fig, t: draw_case(fig, t, cc)))(c)))
+for c in CASES:
+    SCENES.append((f"case{c['no']}", CASE_LEN, (lambda cc: (lambda fig, t: draw_case(fig, t, cc)))(c)))
 SCENES.append(("outro", OUTRO_LEN, draw_outro))
 
 
@@ -260,8 +331,7 @@ def fade(img, t, length):
     k = min(1.0, t / 0.3, (length - t) / 0.3)
     if k >= 1:
         return img
-    bg = np.array([0x0e, 0x16, 0x28], dtype=np.float32)
-    return (img.astype(np.float32) * k + bg * (1 - k)).astype(np.uint8)
+    return (img.astype(np.float32) * k + BG.astype(np.float32) * (1 - k)).astype(np.uint8)
 
 
 def render_scene(name, length, fn, outdir):
@@ -271,24 +341,21 @@ def render_scene(name, length, fn, outdir):
            "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264",
            "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", tmp]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    nfr = int(round(length * FPS))
-    for i in range(nfr):
+    for i in range(int(round(length * FPS))):
         t = i / FPS
-        img = fade(render_frame(fn, t), t, length)
-        p.stdin.write(img.tobytes())
+        p.stdin.write(fade(render_frame(fn, t), t, length).tobytes())
     p.stdin.close()
     if p.wait() == 0:
         os.replace(tmp, final)
-    return final
 
 
 if __name__ == "__main__":
+    BG = make_bg()
     mode = sys.argv[1]
     if mode == "still":
         name, t, out = sys.argv[2], float(sys.argv[3]), sys.argv[4]
-        fn = {n: f for n, _, f in SCENES}[name]
         from PIL import Image
-        Image.fromarray(render_frame(fn, t)).save(out)
+        Image.fromarray(render_frame({n: f for n, _, f in SCENES}[name], t)).save(out)
     elif mode == "render":
         outdir = sys.argv[2]
         os.makedirs(outdir, exist_ok=True)
