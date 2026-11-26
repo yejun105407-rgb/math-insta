@@ -312,9 +312,143 @@ def draw_outro(fig, t):
     rich(fig, 0.145, [("저장", NEON), ("해두고 시험 전날 다시 보기", WHITE)], 30, alpha=p)
 
 
+EXAMPLE_LEN = 9.5
+
+EXAMPLES = [
+    dict(no="01", den=6,
+         prob=[r"곡선 $y=x^{2}-2x$ 와 직선 $y=x+4$ 로", "둘러싸인 부분의 넓이는?"],
+         f=lambda x: x ** 2 - 2 * x, g=lambda x: x + 4, al=-1, be=4,
+         xr=(-2.3, 5.3), xlim=(-2.6, 5.6), ylim=(-2.2, 11),
+         eq=r"$x^{2}-2x=x+4\ \Rightarrow\ (x+1)(x-4)=0$",
+         res=r"→  $\alpha=-1,\ \beta=4$   (교점 2개)",
+         formula=r"$S=\frac{|1|\cdot\{4-(-1)\}^{3}}{6}$", ans=r"$=\frac{125}{6}$",
+         chk="125/6"),
+    dict(no="02", den=12,
+         prob=[r"곡선 $y=x^{3}$ 과 직선 $y=3x-2$ 로", "둘러싸인 부분의 넓이는?"],
+         f=lambda x: x ** 3, g=lambda x: 3 * x - 2, al=-2, be=1,
+         xr=(-2.45, 2.0), xlim=(-2.8, 2.4), ylim=(-11, 6),
+         eq=r"$x^{3}-3x+2=(x-1)^{2}(x+2)=0$",
+         res=r"→  $\alpha=-2,\ \beta=1$   ($x=1$ 에서 접함)",
+         formula=r"$S=\frac{|1|\cdot\{1-(-2)\}^{4}}{12}$", ans=r"$=\frac{27}{4}$",
+         chk="27/4"),
+    dict(no="03", den=20,
+         prob=[r"곡선 $y=x^{4}-2x^{3}$ 과 $x$축으로", "둘러싸인 부분의 넓이는?"],
+         f=lambda x: x ** 4 - 2 * x ** 3, g=lambda x: 0 * x, al=0, be=2,
+         xr=(-0.75, 2.45), xlim=(-1.0, 2.7), ylim=(-2.6, 3.2),
+         eq=r"$x^{4}-2x^{3}=x^{3}(x-2)=0$",
+         res=r"→  $\alpha=0,\ \beta=2$   ($x=0$ 세 겹)",
+         formula=r"$S=\frac{|1|\cdot(2-0)^{5}}{20}$", ans=r"$=\frac{8}{5}$",
+         chk="8/5"),
+    dict(no="04", den=30,
+         prob=[r"곡선 $y=x^{4}-2x^{2}$ 과 직선 $y=-1$ 로", "둘러싸인 부분의 넓이는?"],
+         f=lambda x: x ** 4 - 2 * x ** 2, g=lambda x: -1 + 0 * x, al=-1, be=1,
+         xr=(-1.65, 1.65), xlim=(-1.9, 1.9), ylim=(-1.7, 2.4),
+         eq=r"$x^{4}-2x^{2}+1=(x+1)^{2}(x-1)^{2}=0$",
+         res=r"→  $\alpha=-1,\ \beta=1$   (두 점에서 접함)",
+         formula=r"$S=\frac{|1|\cdot\{1-(-1)\}^{5}}{30}$", ans=r"$=\frac{16}{15}$",
+         chk="16/15"),
+]
+
+
+def draw_example(fig, t, e):
+    chrome(fig)
+    pa = seg(t, 0.0, 0.5)
+    fig.text(0.07, 0.885, f"TYPE {e['no']}  ·  ÷{e['den']}", fontsize=24,
+             fontweight="black", color=INK, ha="left", va="center", alpha=pa,
+             bbox=dict(boxstyle="round,pad=0.45,rounding_size=0.3", fc=NEON,
+                       ec="none", alpha=pa))
+    fig.text(0.07, 0.832, "예제", fontsize=64, fontweight="black", color=WHITE,
+             ha="left", va="center", alpha=pa)
+    fig.text(0.07, 0.781, "공식으로 바로 풀기", fontsize=30, fontweight="bold",
+             color=YELLOW, ha="left", va="center", alpha=pa)
+    pp = seg(t, 0.3, 0.9)
+    fig.patches.append(FancyBboxPatch((0.05, 0.665), 0.90, 0.085,
+                                      boxstyle="round,pad=0,rounding_size=0.025",
+                                      transform=fig.transFigure, fc=WHITE, ec="none",
+                                      alpha=pp))
+    fig.text(0.5, 0.722, e["prob"][0], fontsize=30, fontweight="bold", color=INK,
+             ha="center", va="center", alpha=pp)
+    fig.text(0.5, 0.688, e["prob"][1], fontsize=30, fontweight="bold", color=INK,
+             ha="center", va="center", alpha=pp)
+
+    pc0 = seg(t, 0.8, 1.3)
+    fig.patches.append(FancyBboxPatch((0.05, 0.43), 0.90, 0.215,
+                                      boxstyle="round,pad=0,rounding_size=0.03",
+                                      transform=fig.transFigure, fc="#020c05",
+                                      ec=NEON_D, lw=2, alpha=0.8 * pc0))
+    ax = fig.add_axes([0.08, 0.44, 0.84, 0.195])
+    ax.set_zorder(5); ax.set_facecolor("none")
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    ax.set_xticks([]); ax.set_yticks([])
+    f, g, al, be = e["f"], e["g"], e["al"], e["be"]
+    xs = np.linspace(*e["xr"], 500)
+    ax.set_xlim(*e["xlim"]); ax.set_ylim(*e["ylim"])
+    ax.axhline(0, color="#1f4a2c", lw=2, alpha=pc0)
+    ax.axvline(0, color="#1f4a2c", lw=2, alpha=pc0)
+    pcv = seg(t, 1.0, 2.2)
+    if pcv > 0:
+        nn = max(2, int(len(xs) * pcv))
+        ax.plot(xs[:nn], f(xs[:nn]), color=CURVE, lw=5, zorder=4, solid_capstyle="round")
+    pl = seg(t, 1.8, 2.6)
+    if pl > 0:
+        xl = np.linspace(*e["xlim"], 300)
+        nn = max(2, int(len(xl) * pl))
+        ax.plot(xl[:nn], g(xl[:nn]), color=LINE, lw=4, zorder=3, solid_capstyle="round")
+    pf = seg(t, 2.6, 3.6)
+    if pf > 0:
+        xr = np.linspace(al, al + (be - al) * pf, 200)
+        ax.fill_between(xr, f(xr), g(xr), color=NEON, alpha=0.42, zorder=2, lw=0,
+                        hatch="//", edgecolor=NEON)
+
+    # ① 교점 찾기
+    p = seg(t, 3.5, 4.0)
+    if p > 0:
+        fig.text(0.07, 0.400, "①  교점 찾기", fontsize=30, fontweight="black",
+                 color=NEON, ha="left", va="center", alpha=p)
+    p = seg(t, 4.0, 4.5)
+    if p > 0:
+        fig.text(0.11, 0.360, e["eq"], fontsize=30, color=WHITE, ha="left",
+                 va="center", alpha=p)
+    p = seg(t, 4.7, 5.2)
+    if p > 0:
+        fig.text(0.11, 0.322, e["res"], fontsize=28, fontweight="bold", color=YELLOW,
+                 ha="left", va="center", alpha=p)
+        dy = (e["ylim"][1] - e["ylim"][0]) * 0.06
+        for xv, lab in ((al, r"$\alpha$"), (be, r"$\beta$")):
+            ax.plot([xv], [g(xv)], "o", ms=15, color=NEON, mec=INK, mew=3,
+                    zorder=6, alpha=p)
+            ax.text(xv, g(xv) - dy, lab, fontsize=34, color=WHITE, ha="center",
+                    va="top", alpha=p, zorder=7)
+    # ② 넓이 공식
+    p = seg(t, 5.5, 6.0)
+    if p > 0:
+        fig.text(0.07, 0.275, f"②  넓이 공식  (÷{e['den']})", fontsize=30,
+                 fontweight="black", color=NEON, ha="left", va="center", alpha=p)
+    pF = seg(t, 6.0, 6.6)
+    if pF > 0:
+        yy = 0.19
+        fig.patches.append(FancyBboxPatch((0.05, yy - 0.055), 0.90, 0.11,
+                                          boxstyle="round,pad=0,rounding_size=0.03",
+                                          transform=fig.transFigure, fc=WHITE,
+                                          ec="none", alpha=pF))
+        fig.text(0.37, yy, e["formula"], fontsize=44, color=INK, ha="center",
+                 va="center", alpha=pF)
+        q = seg(t, 6.9, 7.4)
+        if q > 0:
+            fig.text(0.80, yy, e["ans"], fontsize=48, color=INK, ha="center",
+                     va="center", alpha=q,
+                     bbox=dict(boxstyle="round,pad=0.25,rounding_size=0.6", fc=NEON,
+                               ec="none", alpha=q))
+    p = seg(t, 7.7, 8.2)
+    rich(fig, 0.107, [("✓ 정적분으로 계산해도 ", WHITE), ("똑같이 " + e["chk"], NEON)],
+         24, weight="bold", alpha=p)
+
+
 SCENES = [("intro", INTRO_LEN, draw_intro)]
-for c in CASES:
+for c, e in zip(CASES, EXAMPLES):
     SCENES.append((f"case{c['no']}", CASE_LEN, (lambda cc: (lambda fig, t: draw_case(fig, t, cc)))(c)))
+    SCENES.append((f"ex{e['no']}", EXAMPLE_LEN, (lambda ee: (lambda fig, t: draw_example(fig, t, ee)))(e)))
 SCENES.append(("outro", OUTRO_LEN, draw_outro))
 
 
