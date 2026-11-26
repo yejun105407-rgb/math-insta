@@ -670,15 +670,16 @@ def draw_cover2(fig, t=0):
              ha="right", va="center",
              bbox=dict(boxstyle="round,pad=0.45,rounding_size=0.3", fc=YELLOW, ec="none"))
     # hook
-    fig.text(0.5, 0.835, "적분 계산 없이", fontsize=64, fontweight="black", color=WHITE,
+    head = {"A": "이차 · 삼차", "B": "사차함수", "C": "삼차 등간격"}[[k for k, v in PARTS.items() if v is P][0]]
+    fig.text(0.5, 0.835, head, fontsize=118, fontweight="black", color=YELLOW,
              ha="center", va="center")
-    fig.text(0.5, 0.745, "넓이 10초 컷", fontsize=112, fontweight="black", color=YELLOW,
+    fig.text(0.5, 0.735, "넓이 공식", fontsize=104, fontweight="black", color=WHITE,
              ha="center", va="center")
     if P is PARTS["C"]:
         d0 = 2.0
         g = lambda x: 0.4 * x + 0.6
         f = lambda x: g(x) + 0.45 * (x + d0) * x * (x - d0)
-        ax = mini_graph(fig, (0.08, 0.36, 0.84, 0.31), f, g, -2, 2, (-3.0, 3.0), (-3.3, 4.6),
+        ax = mini_graph(fig, (0.08, 0.36, 0.84, 0.30), f, g, -2, 2, (-3.0, 3.0), (-3.3, 4.6),
                         fills=[(-2, 0, NEON), (0, 2, YELLOW)], lw=7)
         ax.text(-1.0, g(-1.0) + 0.6, r"$S_1$", fontsize=54, color=WHITE, ha="center",
                 va="center", zorder=8)
@@ -698,7 +699,7 @@ def draw_cover2(fig, t=0):
                      color=NEON, ha="center", va="center")
             fig.text(x0 + 0.205, 0.235, labels[k], fontsize=36, fontweight="black",
                      color=WHITE, ha="center", va="center")
-    fig.text(0.5, 0.145, "미적분Ⅰ 넓이 공식  +  예제 풀이", fontsize=32, fontweight="black",
+    fig.text(0.5, 0.145, "적분 계산 없이 10초 컷  ·  예제 포함", fontsize=32, fontweight="black",
              color=INK, ha="center", va="center",
              bbox=dict(boxstyle="round,pad=0.5,rounding_size=1.0", fc=NEON, ec="none"))
 
